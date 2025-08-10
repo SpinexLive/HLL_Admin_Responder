@@ -2,15 +2,93 @@
 
 Discord bot that automatically creates forum posts when players request admin help in-game. Admins can respond directly from Discord and messages are sent back to players.
 
-## This currently only supports Single Servers. I will work on Multiple Server unless someone beats me to it.
+## Multi-Server Support (New)
+
+The bot now supports **multiple CRCON server instances** from a single installation using **environment variable prefixes** and optional **runtime overrides**.
+
+### How It Works
+
+* Each server instance runs as its **own process**.
+* Configuration is stored in a single `.env` file, with each server's settings prefixed.
+* When launching the bot, you specify which prefix to use with `--env-prefix`.
+* At runtime, the bot will populate its standard config values from the prefixed environment variables.
+
+### Example `.env` for Multiple Servers
+
+```env
+# Server EU1
+EU1_RCON_HOST=eu1.example.com
+EU1_RCON_PORT=27015
+EU1_RCON_PASSWORD=secret1
+EU1_DISCORD_GUILD_ID=123456789012345678
+EU1_DISCORD_ADMIN_CHANNEL_ID=111111111111111111
+EU1_CRCON_BASE_URL=http://eu1-crcon:8010
+EU1_CRCON_API_TOKEN=token1
+
+# Server EU2
+EU2_RCON_HOST=eu2.example.com
+EU2_RCON_PORT=27015
+EU2_RCON_PASSWORD=secret2
+EU2_DISCORD_GUILD_ID=987654321098765432
+EU2_DISCORD_ADMIN_CHANNEL_ID=444444444444444444
+EU2_CRCON_BASE_URL=http://eu2-crcon:8010
+EU2_CRCON_API_TOKEN=token2
+
+# Shared bot token (unprefixed)
+DISCORD_TOKEN=YOUR_DISCORD_BOT_TOKEN
+```
+
+> You can prefix the `DISCORD_TOKEN` too if you want each server to have its own bot.
+
+### Launching Multiple Servers
+
+Using `tmux`:
+
+```bash
+# EU1
+python run.py --env-prefix EU1_
+
+# EU2
+python run.py --env-prefix EU2_
+
+# In tmux
+
+# Start EU1 session
+tmux new-session -d -s hll-admin-EU1 -c "$(pwd)" "source venv/bin/activate && python run.py --env-prefix EU1_"
+
+# Start EU2 session
+tmux new-session -d -s hll-admin-EU2 -c "$(pwd)" "source venv/bin/activate && python run.py --env-prefix EU2_"
+```
+
+### Runtime Overrides
+
+You can override any setting at runtime without changing `.env`:
+
+```bash
+python run.py --env-prefix EU1_ --rcon-host new.host.example.com --rcon-password newpass
+```
+
+This is useful for temporary changes or testing.
+
+### Config Check Utility
+
+You can verify that your `.env` + prefix are set correctly before running the bot:
+
+```bash
+python -m src.utils.config_check --env-prefix EU1_ --config-file .env
+```
+
+This will print the resolved config values (masking secrets) and fail early if anything is missing.
+
+---
 
 ## Features
 
-- **Real-time Monitoring**: Watches HLL server for `!admin` commands
-- **Discord Forum Posts**: Auto-creates tickets with tagging (NEW/REPLIED/CLOSED)
-- **Two-way Chat**: Reply in Discord → message sent to player in-game
-- **Smart Prevention**: One ticket per player, prevents spam
-- **Tmux Session**: Run in background with easy log access
+* **Real-time Monitoring**: Watches HLL server for `!admin` commands
+* **Discord Forum Posts**: Auto-creates tickets with tagging (NEW/REPLIED/CLOSED)
+* **Two-way Chat**: Reply in Discord → message sent to player in-game
+* **Smart Prevention**: One ticket per player, prevents spam
+* **Tmux Session**: Run in background with easy log access
 
 ## How It Works
 
@@ -30,26 +108,30 @@ Discord bot that automatically creates forum posts when players request admin he
 ### 1. Discord Bot Setup
 
 **Create Discord Bot:**
+
 1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
 2. Click "New Application" and give it a name
 3. Go to "Bot" section and click "Add Bot"
 4. Copy the bot token (you'll need this later)
 5. Under "Privileged Gateway Intents" enable:
-   - **Message Content Intent**
+
+   * **Message Content Intent**
 
 **Bot Permissions:**
 Generate an invite link with these permissions:
-- Send Messages
-- Create Forum Posts
-- Manage Threads
-- Use External Emojis
-- Add Reactions
-- Mention Everyone (for admin role mentions)
+
+* Send Messages
+* Create Forum Posts
+* Manage Threads
+* Use External Emojis
+* Add Reactions
+* Mention Everyone (for admin role mentions)
 
 **Invite Bot to Server:**
 Use the generated invite link to add the bot to your Discord server.
 
 **Create Forum Channel:**
+
 1. Create a new forum channel in your Discord server
 2. Right-click the forum channel → "Copy Channel ID"
 3. Save this ID (you'll need it for configuration)
@@ -58,23 +140,26 @@ Use the generated invite link to add the bot to your Discord server.
 
 **Required CRCON Permissions:**
 Your CRCON account must have at least:
-- **api|rcon user|Can message players**
-- **api|logs|Can view logs**
+
+* **api|rcon user|Can message players**
+* **api|logs|Can view logs**
 
 **Information Needed:**
-- CRCON server URL (e.g., `http://your-server-ip:8010`)
-- CRCON API
+
+* CRCON server URL (e.g., `http://your-server-ip:8010`)
+* CRCON API
 
 ## Installation
 
 ### 1. Prepare Information
 
 Before starting, have these ready:
-- ✅ Discord bot token
-- ✅ Discord forum channel ID
-- ✅ CRCON server URL
-- ✅ CRCON API
-- ✅ Admin role IDs (optional)
+
+* ✅ Discord bot token
+* ✅ Discord forum channel ID
+* ✅ CRCON server URL
+* ✅ CRCON API
+* ✅ Admin role IDs (optional)
 
 ### 2. Clone the Repository
 
@@ -91,19 +176,22 @@ chmod +x install.sh
 ```
 
 The installer will:
-- Install dependencies (Python, tmux, etc.)
-- Set up virtual environment
-- Prompt you to configure `.env`
-- Start the bot immediately in a tmux session
+
+* Install dependencies (Python, tmux, etc.)
+* Set up virtual environment
+* Prompt you to configure `.env`
+* Start the bot immediately in a tmux session
 
 ### 4. Configure Environment Variables
 
 When prompted (or manually edit):
+
 ```bash
 nano .env
 ```
 
 Enter your prepared information:
+
 ```env
 # RCON Settings
 RCON_HOST=your_rcon_host
@@ -121,9 +209,7 @@ CRCON_BASE_URL=http://your_crcon_host:port
 CRCON_API_TOKEN=your_crcon_api_token
 ```
 
-> [!IMPORTANT]
-> - Save changes with `Ctrl`+`O` (then press `ENTER`)
-> - Exit nano with `Ctrl`+`X`
+> **Tip:** For multi-server, see the "Multi-Server Support" section above.
 
 ## Bot Management with Tmux
 
@@ -150,11 +236,13 @@ tmux kill-session -t hll-admin
 ## Usage
 
 **Players type in-game:**
-- `!admin` - Request admin help
-- `!admin I need help with teamkilling` - Request with message
-- `!admin stuck in geometry` - Specific issue
+
+* `!admin` - Request admin help
+* `!admin I need help with teamkilling` - Request with message
+* `!admin stuck in geometry` - Specific issue
 
 **Admin Workflow:**
+
 1. Bot creates Discord forum post
 2. Admin replies in forum thread
 3. Message automatically sent to player in-game
@@ -209,16 +297,19 @@ tmux new-session -s session-name
 ## Troubleshooting
 
 **Check if bot is running:**
+
 ```bash
 tmux list-sessions
 ```
 
 **View bot logs:**
+
 ```bash
 tmux attach -t hll-admin
 ```
 
 **Bot crashed or not responding:**
+
 ```bash
 # Restart the bot
 tmux kill-session -t hll-admin
@@ -228,28 +319,32 @@ tmux new-session -d -s hll-admin "python run.py"
 ```
 
 **CRCON connection issues:**
-- Verify URL is accessible: `curl http://your-crcon-server:8010`
-- Check API `.env`
-- Ensure CRCON API is enabled
-- Verify account permissions
+
+* Verify URL is accessible: `curl http://your-crcon-server:8010`
+* Check API `.env`
+* Ensure CRCON API is enabled
+* Verify account permissions
 
 **Discord not working:**
-- Check bot token is correct
-- Verify forum channel ID
-- Ensure bot has required permissions
-- Check bot is in Discord server
+
+* Check bot token is correct
+* Verify forum channel ID
+* Ensure bot has required permissions
+* Check bot is in Discord server
 
 ## Getting Discord IDs
 
 **Forum Channel ID:**
+
 1. Right-click forum channel → "Copy Channel ID"
 2. If you don't see this option, enable Developer Mode in Discord settings
 
 **Role IDs (for mentions):**
+
 1. Right-click role → "Copy Role ID"
 2. Add multiple roles separated by commas in `.env`
-
 
 ## License
 
 This project is licensed under the MIT License.
+
