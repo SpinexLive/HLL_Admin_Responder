@@ -42,22 +42,25 @@ DISCORD_TOKEN=YOUR_DISCORD_BOT_TOKEN
 
 ### Launching Multiple Servers
 
-Using `tmux`:
+Instead of manually launching each instance with tmux, you can use the included helper script:
 
 ```bash
-# EU1
-python run.py --env-prefix EU1_
+./run-multi.sh --env-prefix EU1_ --env-prefix EU2_ --tmux
+./run-multi.sh --env-prefix EU1_ --env-prefix EU2_ --screen
+./run-multi.sh --env-prefix EU1_ --env-prefix EU2_           # run in background
+./run-multi.sh -h                                             # show usage
+```
 
-# EU2
-python run.py --env-prefix EU2_
+After launching with `--tmux` or `--screen`, you'll see instructions on how to attach/detach sessions:
 
-# In tmux
+```bash
+# tmux:
+tmux attach -t hll-admin-EU1
+# Detach with: Ctrl+B then D
 
-# Start EU1 session
-tmux new-session -d -s hll-admin-EU1 -c "$(pwd)" "source venv/bin/activate && python run.py --env-prefix EU1_"
-
-# Start EU2 session
-tmux new-session -d -s hll-admin-EU2 -c "$(pwd)" "source venv/bin/activate && python run.py --env-prefix EU2_"
+# screen:
+screen -r hll-admin-EU1
+# Detach with: Ctrl+A then D
 ```
 
 ### Runtime Overrides
@@ -72,13 +75,25 @@ This is useful for temporary changes or testing.
 
 ### Config Check Utility
 
-You can verify that your `.env` + prefix are set correctly before running the bot:
+You can verify that your `.env` + prefix values are correct and conflict-free before running the bot:
 
 ```bash
-python -m src.utils.config_check --env-prefix EU1_ --config-file .env
+# Check one server config
+python -m src.utils.config_check --env-prefix EU1_
+
+# Check multiple servers
+python -m src.utils.config_check --env-prefix EU1_ --env-prefix EU2_
+
+# Auto-discover and check all configs
+python -m src.utils.config_check
 ```
 
-This will print the resolved config values (masking secrets) and fail early if anything is missing.
+This will:
+
+* Validate required keys
+* Print resolved values (secrets masked)
+* Warn if two configs share the same CRCON\_BASE\_URL (this would cause duplicate threads)
+* Warn if two configs share both the same DISCORD\_TOKEN and DISCORD\_ADMIN\_CHANNEL\_ID (may cause cross-server mixups)
 
 ---
 
@@ -347,4 +362,3 @@ tmux new-session -d -s hll-admin "python run.py"
 ## License
 
 This project is licensed under the MIT License.
-
